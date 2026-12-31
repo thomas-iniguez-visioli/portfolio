@@ -7,7 +7,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,7 +30,10 @@ class GitHubActionsRSSMonitor {
     // Initialize components with repository data path
     this.rssMonitor = new RSSMonitorModule.RSSMonitor(this.dataPath);
     this.newsletterSender = new NewsletterSenderModule.NewsletterSender();
-    this.subscriberManager = new SubscriberFileManagerModule.SubscriberFileManager();
+    this.subscriberManager = new SubscriberFileManagerModule.SubscriberFileManager({
+      dataFile: path.join(this.dataPath, 'subscribers.encrypted.json'),
+      backupDir: path.join(this.dataPath, 'backups')
+    });
     
     // GitHub Actions environment
     this.isGitHubActions = process.env.GITHUB_ACTIONS === 'true';
@@ -52,10 +55,14 @@ class GitHubActionsRSSMonitor {
    * Set GitHub Actions output
    */
   setOutput(name, value) {
-    if (this.isGitHubActions) {
-      console.log(`${name}=${value}`);
+    const line = `${name}=${value}`;
+    if (this.isGitHubActions && process.env.GITHUB_OUTPUT) {
+      // GitHub Actions: les sorties de step doivent être écrites dans $GITHUB_OUTPUT
+      fs.appendFileSync(process.env.GITHUB_OUTPUT, `${line}\n`);
+    } else if (this.isGitHubActions) {
+      console.log(line);
     } else {
-      console.log(`Output: ${name}=${value}`);
+      console.log(`Output: ${line}`);
     }
   }
 
@@ -315,7 +322,7 @@ class GitHubActionsRSSMonitor {
 }
 
 // CLI interface for GitHub Actions
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const monitor = new GitHubActionsRSSMonitor();
   const command = process.argv[2] || 'monitor';
   

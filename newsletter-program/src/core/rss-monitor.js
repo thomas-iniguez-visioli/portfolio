@@ -481,7 +481,7 @@ ${feed.url}`;
       if (!link) return null;
 
       return {
-        title: title || 'Sans titre',
+        title: title ? title.replace(/\s+/g, ' ').trim() : 'Sans titre',
         link: link,
         description: description,
         content: content,

@@ -5,6 +5,7 @@ const { RSSMonitor } = require('../core/rss-monitor.js');
 const { NewsletterSender } = require('../core/newsletter-sender.js');
 const { SubscriberFileManager } = require('../core/subscriber-file-manager.js');
 const fs = require('fs');
+const path = require('path');
 
 const program = new Command();
 
@@ -182,7 +183,11 @@ program
 
             if (options.send) {
                 const sender = new NewsletterSender();
-                const subscriberManager = new SubscriberFileManager();
+                const dataPath = path.resolve(process.cwd(), program.opts().dataPath);
+                const subscriberManager = new SubscriberFileManager({
+                    dataFile: path.join(dataPath, 'subscribers.encrypted.json'),
+                    backupDir: path.join(dataPath, 'backups')
+                });
 
                 const subscribers = await subscriberManager.getSubscribers({ status: 'active' });
 
